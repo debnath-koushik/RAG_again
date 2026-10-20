@@ -1,3 +1,7 @@
+from colorama import init
+from PIL import Image
+import logging
+import warnings
 import os
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 
@@ -8,33 +12,95 @@ import sys
 import time
 import threading
 
+
+# Suppress Python warnings and non-critical logging
+warnings.filterwarnings("ignore")
+logging.disable(logging.CRITICAL)
+
+
+init(autoreset=True)
+
+ASCII_CHARS = "@%#*+=-:. "
+
 def time_sleep(seconds):
     time.sleep(seconds)
 
+
+def image_to_ascii(image_path, width=100, colored=True):
+    image = Image.open(image_path).convert("RGB")
+
+    # Resize while preserving aspect ratio
+    height = max(
+        1,
+        int(image.height * width / image.width * 0.45)
+    )
+    image = image.resize((width, height))
+
+    output = []
+
+    for y in range(height):
+        line = []
+
+        for x in range(width):
+            r, g, b = image.getpixel((x, y))
+
+            # Convert brightness to an ASCII character
+            brightness = 0.299 * r + 0.587 * g + 0.114 * b
+            index = int(brightness / 256 * len(ASCII_CHARS))
+            char = ASCII_CHARS[index]
+
+            if colored:
+                char = f"\033[38;2;{r};{g};{b}m{char}\033[0m"
+
+            line.append(char)
+
+        output.append("".join(line))
+
+    return "\n".join(output)
+
+
 def play_music(file_id):
     url = f"https://drive.google.com/uc?export=download&id={file_id}"
-    response = requests.get(url, stream=True)
+    temp_path = None
 
-    if response.status_code != 200:
-        print("Download failed!", flush=True)
-        return
+    try:
+        response = requests.get(url, stream=True, timeout=30)
+        response.raise_for_status()
 
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".mp3") as f:
-        for chunk in response.iter_content(1024):
-            if chunk:
-                f.write(chunk)
-        temp_path = f.name
+        with tempfile.NamedTemporaryFile(
+            delete=False, suffix=".mp3"
+        ) as f:
+            temp_path = f.name
 
-    pygame.mixer.init()
-    pygame.mixer.music.load(temp_path)
-    pygame.mixer.music.play()
+            for chunk in response.iter_content(chunk_size=8192):
+                if chunk:
+                    f.write(chunk)
 
-    # Wait in THIS thread only
-    while pygame.mixer.music.get_busy():
-        time_sleep(1)
+        # Initialize and play music without redirecting terminal output
+        pygame.mixer.init()
+        pygame.mixer.music.load(temp_path)
+        pygame.mixer.music.play()
 
-    pygame.mixer.quit()
-    os.remove(temp_path)
+        # Keep waiting without blocking the main animation
+        while pygame.mixer.music.get_busy():
+            time.sleep(0.2)
+
+    except Exception as e:
+        # Report errors to a log file, not the animation terminal
+        with open("music_error.log", "a", encoding="utf-8") as log:
+            log.write(f"{type(e).__name__}: {e}\n")
+
+    finally:
+        try:
+            pygame.mixer.quit()
+        except Exception:
+            pass
+
+        if temp_path and os.path.exists(temp_path):
+            try:
+                os.remove(temp_path)
+            except OSError:
+                pass
 
 
 def print_text(text, time_delay=0.1):
@@ -154,8 +220,17 @@ music_thread = threading.Thread(
 )
 music_thread.start()
 
+# print('\n\n\n')
+# print_text(eye, 0.01)
 print('\n\n\n')
-print_text(eye, 0.01)
+
+result = image_to_ascii(
+    "rai.jpg",
+    width=155,
+    colored=True
+)
+
+printz(result)
 
 wish = ("\n\n\n\n			            Not everyone around you can make you laugh when you don’t even feel like smiling\n		        Not everyone around you can make you feel better just by listening to you\n	                                Not everyone around you can promise they’ll always be there—and truly mean it\n		                Not everyone around you can turn your life on earth into something that feels like paradise\n				                    That’s why the ones who can are so rare…\n\n\n				                 And I’m grateful to have you in my life (◕‿◕)")
 
