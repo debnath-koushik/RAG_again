@@ -230,7 +230,7 @@ result = image_to_ascii(
     colored=True
 )
 
-printz(result)
+print(result)
 
 wish = ("\n\n\n\n			            Not everyone around you can make you laugh when you don’t even feel like smiling\n		        Not everyone around you can make you feel better just by listening to you\n	                                Not everyone around you can promise they’ll always be there—and truly mean it\n		                Not everyone around you can turn your life on earth into something that feels like paradise\n				                    That’s why the ones who can are so rare…\n\n\n				                 And I’m grateful to have you in my life (◕‿◕)")
 
