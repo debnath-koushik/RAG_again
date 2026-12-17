@@ -245,11 +245,6 @@ print("\033[1;31m", end="")
 print_text(recommendation)
 print("\033[0m", end="")
 
-time_sleep(3)
-
-loading = ("\n\n\nLoading wait...")
-print_text(loading)
-
 time_sleep(1)
 
 msg = """\n\n\n
@@ -281,6 +276,11 @@ print("\033[0m", end="")
 print('\n')
 # countdown(10)
 
+loading = ("\n\n\nLoading...")
+print_text(loading)
+
+time_sleep(3)
+
 # 🔹 Start music in background thread
 music_thread = threading.Thread(
     target=play_music,
@@ -306,7 +306,7 @@ wish = ("\n\n\n\n			            Not everyone around you can make you laugh when 
 print_text(wish)
 time_sleep(2)
 
-loading = ("\n\n\nLoading wait...")
+loading = ("\n\n\nLoading...")
 print_text(loading)
 
 time_sleep(1)
