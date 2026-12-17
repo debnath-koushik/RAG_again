@@ -240,14 +240,19 @@ hbd = (
 """
 )
 
-msg = ("Please set the terminal/command prompt to maximized mode for better experience")
+recommendation = ("Please set the terminal/command prompt to maximized mode for better experience")
 print("\033[1;31m", end="")
-print_text(msg)
+print_text(recommendation)
 print("\033[0m", end="")
 
 time_sleep(3)
 
-loading = """\n\n\n
+loading = ("\n\n\nLoading wait...")
+print_text(loading)
+
+time_sleep(1)
+
+msg = """\n\n\n
 Hii, what's up!!
 
 I hope you're doing well and enjoying your everyday life ❤️
@@ -268,7 +273,7 @@ Alright, enough of my nonsense...
 
 I just hope you like it. Take care of yourself. ❤️"""
 print("\033[1;33m", end="")
-print_text(loading)
+print_text(msg)
 print("\033[0m", end="")
 
 # time_sleep(3)
@@ -303,6 +308,8 @@ time_sleep(2)
 
 loading = ("\n\n\nLoading wait...")
 print_text(loading)
+
+time_sleep(1)
 
 print('\n\n\n')
 print("\033[1;33m")

@@ -1,5 +1,4 @@
 pillow
 colorama
-opencv-python
 requests
 pygame
