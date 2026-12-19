@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import atexit
 import logging
 import os
@@ -33,6 +34,40 @@ ASCII_CHARS = "@%#*+=-:. "
 USE_256 = os.environ.get("TERM_PROGRAM") == "Apple_Terminal"
 
 
+def strip_id3(path):
+    """Remove ID3 tags from an MP3 so the audio library has nothing to complain about."""
+    with open(path, "rb") as f:
+        data = f.read()
+    start = 0
+    while data[start:start + 3] == b"ID3" and len(data) >= start + 10:
+        size = ((data[start + 6] & 0x7F) << 21 | (data[start + 7] & 0x7F) << 14
+                | (data[start + 8] & 0x7F) << 7 | (data[start + 9] & 0x7F))
+        footer = 10 if data[start + 5] & 0x10 else 0
+        start += 10 + size + footer
+    end = len(data)
+    if end - start >= 128 and data[end - 128:end - 125] == b"TAG":
+        end -= 128
+    with open(path, "wb") as f:
+        f.write(data[start:end])
+
+@contextmanager
+def silence_stderr():
+    """Hide messages printed by C libraries (works on Windows, Mac and Linux)."""
+    try:
+        sys.stderr.flush()
+        saved = os.dup(2)
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, 2)
+        os.close(devnull)
+    except OSError:
+        yield
+        return
+    try:
+        yield
+    finally:
+        os.dup2(saved, 2)
+        os.close(saved)
+
 def _quiet_exit(exc_type, exc, tb):
     if issubclass(exc_type, KeyboardInterrupt):
         print("\033[0m\nStopped.")
@@ -48,13 +83,33 @@ def time_sleep(seconds):
     time.sleep(seconds)
 
 
+# def color_code(r, g, b):
+#     if USE_256:
+#         n = 16 + 36 * round(r / 255 * 5) + 6 * \
+#             round(g / 255 * 5) + round(b / 255 * 5)
+#         return f"\033[38;5;{n}m"
+#     return f"\033[38;2;{r};{g};{b}m"
 def color_code(r, g, b):
-    if USE_256:
-        n = 16 + 36 * round(r / 255 * 5) + 6 * \
-            round(g / 255 * 5) + round(b / 255 * 5)
-        return f"\033[38;5;{n}m"
-    return f"\033[38;2;{r};{g};{b}m"
+    if not USE_256:
+        return f"\033[38;2;{r};{g};{b}m"
 
+    levels = (0, 95, 135, 175, 215, 255)
+
+    def near(v):
+        return min(range(6), key=lambda i: abs(levels[i] - v))
+
+    ri, gi, bi = near(r), near(g), near(b)
+    cube = (levels[ri], levels[gi], levels[bi])
+
+    gray_i = min(23, max(0, round(((r + g + b) / 3 - 8) / 10)))
+    gray_v = 8 + 10 * gray_i
+
+    def dist(c):
+        return (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2
+
+    if dist((gray_v,) * 3) < dist(cube):
+        return f"\033[38;5;{232 + gray_i}m"
+    return f"\033[38;5;{16 + 36 * ri + 6 * gi + bi}m"
 
 def image_to_ascii(image_path, width=100, colored=True):
     path = BASE_DIR / image_path
@@ -126,9 +181,13 @@ def play_music(file_id):
                         return
                     f.write(chunk)
 
-        pygame.mixer.init()
-        pygame.mixer.music.load(temp_path)
-        pygame.mixer.music.play()
+            strip_id3(temp_path)
+
+            with silence_stderr():
+                pygame.mixer.init()
+                pygame.mixer.music.load(temp_path)
+                pygame.mixer.music.play()
+
         while not _stop_music.is_set() and pygame.mixer.music.get_busy():
             time.sleep(0.2)
     except Exception as e:
@@ -324,7 +383,6 @@ time_sleep(1)
 
 wish2 = ("\n\n\n				                    On your birthday, I wanted to give you something truly beautiful\n					     But then I realized nothing could ever compare to you\n				                     Because you are already the most precious and beautiful gift\n				     	                     So how could I ever give you… you?")
 print_text(wish2)
-time_sleep(2)
 
 # \n( ͡• ͜ʖ ͡• ) ( ͡• ͜ʖ ͡• ) ( ͡• ͜ʖ ͡• )
 cake = ("\n\n\nWait for the cake and candles <(￣︶￣)> \nHope you enjoy it(－ｏ⌒)")
