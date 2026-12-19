@@ -260,7 +260,11 @@ I don't know whether you'll like it or how you'll feel when you see it, but I ge
 
 Maybe this would have meant even more if things had turned out differently, if we were still close, if we were together
 
-But it's okay. Things don't always turn out the way we imagine...
+And there's something else I wanted to say...
+
+Sorry I didn't hear the whole story from you that day. Maybe you got upset after seeing my messages, so I thought I'd ask you about it later. But, it was already too late. You had blocked me, and even though I wanted to talk to you, you weren't willing to talk to me.
+
+I won't lie; I wish things had turned out differently. But it's okay. Things don't always turn out the way we imagine
 
 
 
@@ -386,8 +390,8 @@ teddy()
 time_sleep(0.3)
 
 
-wish = ("\n\n						               Have a great day dear...ᵔᴥᵔ\n					                   Many many happy returns of the day")
-print_text(wish, 0.2)
+wish = ("\n\n						               Have a great day dear...ᵔᴥᵔ\n					                   Many many happy returns of the day\n                                         I wish you happiness, peace, and all the good things life has to offer.")
+print_text(wish, 0.02)
 
 
 input("\n\n\nPress Enter to exit...")
